@@ -60,6 +60,9 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/general/descargar', [ReporteController::class, 'descargarGeneral'])->name('admin.reportes.general.descargar');
             Route::get('/morosidad/descargar', [ReporteController::class, 'descargarMorosidad'])->name('admin.reportes.morosidad.descargar');
             Route::get('/vivienda/{id}/descargar', [ReporteController::class, 'descargarPorVivienda'])->name('admin.reportes.vivienda.descargar');
+            Route::get('/general/excel', [ReporteController::class, 'descargarExcel'])->name('admin.reportes.general.excel');
+            Route::get('/morosidad/excel', [ReporteController::class, 'descargarExcelMorosidad'])->name('admin.reportes.morosidad.excel');
+            Route::get('/vivienda/{id}/excel', [ReporteController::class, 'descargarExcelPorVivienda'])->name('admin.reportes.vivienda.excel');
         });
 
         // Comprobantes y Gestión de QR
@@ -96,6 +99,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/dashboard', [OperadorController::class, 'index'])->name('operador.dashboard');
         Route::get('/lecturas/nueva', [OperadorController::class, 'nuevaLectura'])->name('operador.lecturas.crear');
         Route::post('/lecturas/guardar', [OperadorController::class, 'guardarLectura'])->name('operador.lecturas.store');
+        Route::get('/operador/lecturas', [OperadorController::class, 'verlectura'])->name('operador.lecturas.index');
     });
 
     // =========================================================
@@ -123,5 +127,8 @@ Route::middleware(['auth'])->group(function () {
         // Rutas para cambio de contraseña
         Route::get('/perfil/seguridad', [PropietarioController::class, 'editPassword'])->name('propietario.password.edit');
         Route::post('/perfil/seguridad', [PropietarioController::class, 'updatePassword'])->name('propietario.password.update');
+
+        Route::get('/reporte', [PropietarioController::class, 'miReporte'])->name('propietario.reporte');
+        Route::get('/reporte/pdf', [PropietarioController::class, 'descargarReportePdf'])->name('propietario.reporte.pdf');
     });
 });

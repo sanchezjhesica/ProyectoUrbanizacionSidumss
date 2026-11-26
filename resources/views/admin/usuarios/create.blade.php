@@ -2,7 +2,7 @@
 
 @push('styles')
     <style>
-:root {
+    :root {
         --stellar-blue: #0e5cad;
         --stellar-button: linear-gradient(45deg, #22349e 0%, #8183e6 100%);
         --stellar-input-focus: rgba(14, 92, 173, 0.1);
@@ -146,23 +146,54 @@
                         </div>
                     </div>
 
-                    <!-- Input de Código (Oculto hasta que se envía) -->
-                    <div id="contenedor-codigo" class="row g-3 g-md-4 d-none mb-4 animate__animated animate__fadeIn">
+                    <!-- Input de Código (Permanece visible si ya hubo intento o error) -->
+                    <div id="contenedor-codigo" class="row g-3 g-md-4 {{ ($errors->has('codigo_verificacion') || old('codigo_verificacion') || $errors->any()) ? '' : 'd-none' }} mb-4 animate__animated animate__fadeIn">
                         <div class="col-md-6">
-                            <label for="input-codigo" class="form-label-stellar text-success"><i class="fas fa-shield-alt me-1" aria-hidden="true"></i> Ingrese el Código de 6 Dígitos</label>
-                            <input type="text" name="codigo_verificacion" id="input-codigo" class="form-control form-stellar fw-bold text-center fs-4" placeholder="123456" maxlength="6">
-                            <small class="text-muted mt-1 d-block">Se ha enviado un código de prueba a su correo.</small>
+                            <label for="input-codigo" class="form-label-stellar text-success">
+                                <i class="fas fa-shield-alt me-1" aria-hidden="true"></i> Ingrese el Código de 6 Dígitos
+                            </label>
+                            <input type="text" name="codigo_verificacion" id="input-codigo"
+                                   class="form-control form-stellar fw-bold text-center fs-4 @error('codigo_verificacion') is-invalid @enderror"
+                                   value="{{ old('codigo_verificacion') }}"
+                                   placeholder="123456" maxlength="6" pattern="\d{6}" required>
+                            @error('codigo_verificacion')
+                                <div class="invalid-feedback fw-bold">{{ $message }}</div>
+                            @enderror
+                            <small class="text-muted mt-1 d-block">El código debe coincidir exactamente con el enviado a su correo.</small>
                         </div>
                     </div>
 
                     <div class="row g-3 g-md-4">
                         <div class="col-md-6">
                             <label for="input-password" class="form-label-stellar">Contraseña Inicial</label>
-                            <input type="password" id="input-password" name="password" class="form-control form-stellar" placeholder="Mínimo 8 caracteres" required>
+                            <div class="input-group">
+                                <input type="password" id="input-password" name="password"
+                                       class="form-control form-stellar border-end-0"
+                                       placeholder="Mínimo 8 caracteres" required>
+                                <button type="button"
+                                        class="btn btn-light border border-start-0 toggle-password"
+                                        data-target="input-password"
+                                        style="border-radius: 0 10px 10px 0; border-color: #e0e0e0 !important;"
+                                        title="Mostrar / ocultar contraseña">
+                                    <i class="fas fa-eye text-muted"></i>
+                                </button>
+                            </div>
                         </div>
+
                         <div class="col-md-6">
                             <label for="input-password-confirmation" class="form-label-stellar">Confirmar Contraseña</label>
-                            <input type="password" id="input-password-confirmation" name="password_confirmation" class="form-control form-stellar" placeholder="Repita la contraseña" required>
+                            <div class="input-group">
+                                <input type="password" id="input-password-confirmation" name="password_confirmation"
+                                       class="form-control form-stellar border-end-0"
+                                       placeholder="Repita la contraseña" required>
+                                <button type="button"
+                                        class="btn btn-light border border-start-0 toggle-password"
+                                        data-target="input-password-confirmation"
+                                        style="border-radius: 0 10px 10px 0; border-color: #e0e0e0 !important;"
+                                        title="Mostrar / ocultar contraseña">
+                                    <i class="fas fa-eye text-muted"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -181,16 +212,44 @@
     </div>
 </div>
 
-<!-- SCRIPT DE ENVÍO DE CÓDIGO -->
+<!-- SCRIPTS -->
 <script>
-    document.getElementById('btn-enviar-codigo').addEventListener('click', function() {
-        let emailField = document.getElementById('input-email');
-        let email = emailField.value;
+    // 1. Mostrar / ocultar contraseña (funciona desde el inicio)
+    document.querySelectorAll('.toggle-password').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const input = document.getElementById(this.getAttribute('data-target'));
+            const icon = this.querySelector('i');
+
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        });
+    });
+
+    // 2. Envío de código de verificación al correo
+    const btnEnviar = document.getElementById('btn-enviar-codigo');
+    const emailInput = document.getElementById('input-email');
+
+    emailInput.addEventListener('input', function () {
+        btnEnviar.disabled = false;
+        btnEnviar.innerHTML = '<i class="fas fa-paper-plane me-2"></i> Enviar Código';
+        btnEnviar.classList.remove('btn-success');
+        btnEnviar.classList.add('btn-outline-primary');
+    });
+
+    btnEnviar.addEventListener('click', function () {
+        let email = emailInput.value.trim();
         let btn = this;
 
-        if(!email) {
+        if (!email) {
             alert('Por favor, ingrese un correo electrónico primero.');
-            emailField.focus();
+            emailInput.focus();
             return;
         }
 
@@ -199,29 +258,36 @@
 
         fetch("{{ route('admin.usuarios.enviar_codigo') }}", {
             method: 'POST',
+            credentials: 'same-origin',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
             },
             body: JSON.stringify({ email: email })
         })
-        .then(response => response.json())
+        .then(async response => {
+            const data = await response.json();
+            if (!response.ok) {
+                const msg = data.errors?.email?.[0] || data.message || 'Error de validación.';
+                throw new Error(msg);
+            }
+            return data;
+        })
         .then(data => {
-            if(data.success) {
+            if (data.success) {
                 document.getElementById('contenedor-codigo').classList.remove('d-none');
+                document.getElementById('input-codigo').focus();
                 btn.innerHTML = '<i class="fas fa-check me-2"></i> ¡Código Enviado!';
                 btn.classList.remove('btn-outline-primary');
                 btn.classList.add('btn-success');
                 alert(data.message);
             } else {
-                alert('Hubo un error: ' + data.message);
-                btn.innerHTML = '<i class="fas fa-paper-plane me-2"></i> Enviar Código';
-                btn.disabled = false;
+                throw new Error(data.message);
             }
         })
         .catch(error => {
-            console.error('Error:', error);
-            alert('Ocurrió un error de red al intentar enviar el correo.');
+            alert(error.message || 'Ocurrió un error de red al intentar enviar el correo.');
             btn.innerHTML = '<i class="fas fa-paper-plane me-2"></i> Enviar Código';
             btn.disabled = false;
         });

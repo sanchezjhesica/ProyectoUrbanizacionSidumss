@@ -189,7 +189,7 @@
                     <div class="card-title text-uppercase view-style-4d5e0f067e" >Consumo (m³)</div>
                     <table class="data-table">
                         <tbody>
-                            @foreach($historialLecturas->take(4) as $l)
+                            @foreach($historialLecturas->take(12) as $l)
                             <tr>
                                 <td class="small">Mes {{ $l->periodo_mes }}/{{ $l->periodo_anio }}</td>
                                 <td class="text-right view-style-0aeda8bbf1" >{{ number_format($l->consumo_m3, 2) }} m³</td>

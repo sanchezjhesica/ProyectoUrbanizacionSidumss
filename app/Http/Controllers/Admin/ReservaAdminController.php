@@ -13,10 +13,6 @@ class ReservaAdminController extends Controller
     {
         $mes = $request->get('mes');
         $anio = $request->get('anio', date('Y'));
-
-        // =========================================================================
-        // CORREGIDO: Cruce por reservas.id_vivienda para traer SOLO la casa elegida
-        // =========================================================================
         $query = DB::table('reservas')
             ->join('usuarios', 'reservas.id_usuario', '=', 'usuarios.id_usuario')
             ->join('areas_recreativas', 'reservas.id_area', '=', 'areas_recreativas.id_area')

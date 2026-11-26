@@ -60,9 +60,6 @@
             <span class="badge bg-blue-soft text-stellar-blue p-2 px-3 rounded-pill fw-bold">
                 <i class="far fa-calendar-alt me-1"></i> {{ date('d/m/Y') }}
             </span>
-            <a href="{{ route('operador.lecturas.crear') }}" class="btn btn-stellar-blue shadow-sm text-nowrap">
-                <i class="fas fa-plus-circle me-1"></i> Nueva Medición
-            </a>
         </div>
     </div>
 

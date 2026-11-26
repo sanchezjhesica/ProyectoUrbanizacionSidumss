@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <style>
-/* Estilo Base Stellar */
+        /* Estilo Base Stellar */
         body {
             background-color: #728156;
             background-image: linear-gradient(45deg, #79f1a4 15%, #0e5cad 85%);
@@ -77,6 +77,21 @@
             background: #fff;
         }
 
+        /* Botón Ojito Contraseña */
+        .btn-toggle-pass {
+            border: 1px solid #eeeeee94;
+            border-left: none;
+            border-radius: 0 8px 8px 0;
+            background: #fdfdfdab;
+            color: #807b7b;
+            padding: 0 15px;
+            transition: all 0.3s ease;
+        }
+        .btn-toggle-pass:hover {
+            background: #fff;
+            color: #0e5cad;
+        }
+
         /* Botón Stellar con Degradado */
         .btn-stellar {
             background: linear-gradient(45deg, #22349e 0%, #8183e6 100%);
@@ -114,13 +129,11 @@
             font-size: 0.9rem;
             letter-spacing: 1px;
         }
-</style>
+    </style>
 </head>
 <body>
 
     <div class="login-wrapper">
-   
-
         <!-- Tarjeta de Login -->
         <div class="login-card card">
             <h2>URBANIZACIÓN SIDUMSS NORTE A</h2>
@@ -130,12 +143,17 @@
                 
                 <div class="mb-4">
                     <label class="form-label">Correo Electrónico</label>
-                    <input type="email" name="email" class="form-control" placeholder="usuario@sidumss.com" required>
+                    <input type="email" name="email" class="form-control" value="{{ old('email') }}" placeholder="usuario@sidumss.com" required>
                 </div>
 
                 <div class="mb-4">
                     <label class="form-label">Contraseña</label>
-                    <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+                    <div class="input-group">
+                        <input type="password" name="password" id="login-password" class="form-control border-end-0" placeholder="••••••••" required>
+                        <button type="button" class="btn btn-toggle-pass" id="toggle-login-password" title="Mostrar / ocultar contraseña">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
                 </div>
 
                 <button type="submit" class="btn btn-stellar w-100">
@@ -154,6 +172,23 @@
             &copy; {{ date('Y') }} Urbanización Sidumss Norte A
         </div>
     </div>
+
+    <script>
+        document.getElementById('toggle-login-password').addEventListener('click', function () {
+            const input = document.getElementById('login-password');
+            const icon = this.querySelector('i');
+
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        });
+    </script>
 
 </body>
 </html>

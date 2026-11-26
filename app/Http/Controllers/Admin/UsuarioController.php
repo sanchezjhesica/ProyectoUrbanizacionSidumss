@@ -23,7 +23,6 @@ class UsuarioController extends Controller
         $roles = DB::table('roles')->get();
         return view('admin.usuarios.create', compact('roles'));
     }
-
     public function store(Request $request)
     {
         $request->validate([
@@ -31,20 +30,17 @@ class UsuarioController extends Controller
             'nombre' => ['required', 'string', 'max:100', 'regex:/^(?!\s*$).+$/', 'not_in:null,NULL,Null,N/A,n/a', 'regex:/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s\-]+$/'],
             'apellido_paterno' => ['nullable', 'string', 'max:100', 'not_in:null,NULL,Null,N/A,n/a', 'regex:/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s\-]+$/'],
             'apellido_materno' => ['nullable', 'string', 'max:100', 'not_in:null,NULL,Null,N/A,n/a', 'regex:/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s\-]+$/'],
-            
             'ci' => ['required', 'numeric', 'digits_between:5,15', 'unique:usuarios,ci', 'regex:/^\S*$/'],
             'telefono' => ['nullable', 'numeric', 'digits_between:7,12', 'regex:/^[67]\d{7}$/'],
             'email' => ['required', 'email:rfc,dns', 'max:100', 'unique:usuarios,email'],
-            
             'password' => [
-                'required', 
-                'string', 
-                'min:8', 
-                'confirmed', 
+                'required',
+                'string',
+                'min:8',
+                'confirmed',
                 'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#.\-_]).+$/'
             ],
-            
-            'codigo_verificacion' => 'required|string|size:6'
+            'codigo_verificacion' => ['required', 'digits:6']
         ], [
             'id_rol.required' => 'Debe seleccionar un rol para el usuario.',
             'id_rol.exists' => 'El rol seleccionado no es válido en el sistema.',
@@ -65,30 +61,42 @@ class UsuarioController extends Controller
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
             'password.confirmed' => 'La confirmación de la contraseña no coincide.',
             'password.regex' => 'La contraseña debe tener al menos una letra mayúscula, una minúscula, un número y un carácter especial.',
-            'codigo_verificacion.required' => 'Debe ingresar el código de verificación.',
-            'codigo_verificacion.size' => 'El código de verificación debe ser de 6 dígitos exactos.'
+            'codigo_verificacion.required' => 'Debe enviar e ingresar el código de verificación de su correo.',
+            'codigo_verificacion.digits' => 'El código de verificación debe tener exactamente 6 dígitos numéricos.'
         ]);
 
-        $sessionKey = 'codigo_verificacion_' . $request->email;
-        if ($request->codigo_verificacion != Session::get($sessionKey)) {
+        // Validación estricta del código enviado al correo
+        $emailNormalizado = strtolower(trim($request->email));
+        $sessionKey       = 'codigo_verificacion_' . $emailNormalizado;
+        $codigoGuardado   = Session::get($sessionKey);
+        $expira           = Session::get($sessionKey . '_expira');
+        $codigoIngresado  = trim($request->codigo_verificacion);
+
+        if (!$codigoGuardado || ($expira && now()->greaterThan($expira))) {
             return back()->withInput()->withErrors([
-                'codigo_verificacion' => 'El código de verificación es incorrecto o no corresponde al correo ingresado.'
+                'codigo_verificacion' => 'No existe un código activo para este correo o ya expiró. Presione "Enviar Código" nuevamente.'
+            ]);
+        }
+
+        if (!hash_equals((string) $codigoGuardado, (string) $codigoIngresado)) {
+            return back()->withInput()->withErrors([
+                'codigo_verificacion' => 'El código ingresado NO coincide con el código enviado a ' . $emailNormalizado . '.'
             ]);
         }
 
         User::create([
-            'id_rol' => $request->id_rol,
-            'nombre' => trim($request->nombre),
+            'id_rol'           => $request->id_rol,
+            'nombre'           => trim($request->nombre),
             'apellido_paterno' => trim($request->apellido_paterno),
             'apellido_materno' => trim($request->apellido_materno),
-            'ci' => trim($request->ci),
-            'telefono' => trim($request->telefono),
-            'email' => trim($request->email),
-            'password' => Hash::make($request->password),
-            'estado_logico' => true
+            'ci'               => trim($request->ci),
+            'telefono'         => trim($request->telefono),
+            'email'            => $emailNormalizado,
+            'password'         => Hash::make($request->password),
+            'estado_logico'    => true
         ]);
 
-        Session::forget([$sessionKey, 'email_a_verificar']);
+        Session::forget([$sessionKey, $sessionKey . '_expira', 'email_a_verificar']);
 
         return redirect()->route('admin.usuarios.index')
             ->with('success', '¡Usuario registrado y correo verificado con éxito!');
@@ -105,15 +113,12 @@ class UsuarioController extends Controller
         $usuario = User::findOrFail($id);
 
         $request->validate([
-            // Si en tu vista de edición no tienes un select para cambiar el rol, 
-            // cambia 'required' por 'nullable' o asegúrate de incluir el rol en el formulario.
             'id_rol' => ['required', 'integer', 'exists:roles,id_rol'],
             
             'nombre' => ['required', 'string', 'max:100', 'regex:/^(?!\s*$).+$/', 'not_in:null,NULL,Null,N/A,n/a', 'regex:/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s\-]+$/'],
             'apellido_paterno' => ['nullable', 'string', 'max:100', 'not_in:null,NULL,Null,N/A,n/a', 'regex:/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s\-]+$/'],
             'apellido_materno' => ['nullable', 'string', 'max:100', 'not_in:null,NULL,Null,N/A,n/a', 'regex:/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s\-]+$/'],
             
-            // 🛠️ CORREGIDO AQUÍ: Indicamos explícitamente 'id_usuario' que es tu llave primaria
             'ci' => ['required', 'numeric', 'digits_between:5,15', 'unique:usuarios,ci,' . $id . ',id_usuario', 'regex:/^\S*$/'],
             'telefono' => ['nullable', 'numeric', 'digits_between:7,12', 'regex:/^[67]\d{7}$/'],
             'email' => ['required', 'email:rfc,dns', 'max:100', 'unique:usuarios,email,' . $id . ',id_usuario'],
@@ -170,31 +175,44 @@ class UsuarioController extends Controller
             ->with('success', "La contraseña de {$usuario->nombre} ha sido restablecida a: sidumss123");
     }
 
-    public function enviarCodigoVerificacion(Request $request)
+public function enviarCodigoVerificacion(Request $request)
     {
-        $request->validate(['email' => 'required|email']);
+        $request->validate([
+            'email' => ['required', 'email:rfc,dns', 'max:100', 'unique:usuarios,email']
+        ], [
+            'email.required' => 'Ingrese un correo electrónico.',
+            'email.email'    => 'El formato del correo electrónico no es válido.',
+            'email.unique'   => 'Este correo electrónico ya está registrado en el sistema.'
+        ]);
 
-        $email = $request->email;
-        $codigo = rand(100000, 999999);
+        $email  = strtolower(trim($request->email));
+        $codigo = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-        Session::put('codigo_verificacion_' . $email, $codigo);
+        $sessionKey = 'codigo_verificacion_' . $email;
+        Session::put($sessionKey, $codigo);
+        Session::put($sessionKey . '_expira', now()->addMinutes(15));
         Session::put('email_a_verificar', $email);
+        Session::save();
 
         try {
-            Mail::raw("Hola,\n\nSu código de verificación para registrarse en el sistema SIDUMSS es:\n\n{$codigo}\n\nEste código es personal y válido para este registro.", function ($message) use ($email) {
-                $message->to($email)
-                        ->subject('Código de Verificación - SIDUMSS');
-            });
+            Mail::raw(
+                "Hola,\n\nSu código de verificación para registrarse en el sistema SIDUMSS es:\n\n{$codigo}\n\nEste código es válido por 15 minutos.",
+                function ($message) use ($email) {
+                    $message->to($email)
+                            ->subject('Código de Verificación - SIDUMSS');
+                }
+            );
 
             return response()->json([
-                'success' => true, 
+                'success' => true,
                 'message' => '¡Código enviado con éxito! Revise su bandeja de entrada o spam.'
             ]);
         } catch (\Exception $e) {
             return response()->json([
-                'success' => false, 
+                'success' => false,
                 'message' => 'Error al enviar correo: ' . $e->getMessage()
             ], 500);
         }
     }
+
 }

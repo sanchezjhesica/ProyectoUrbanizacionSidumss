@@ -237,6 +237,11 @@
                     </a>
                 </li>
                 <li>
+                    <a href="{{ route('propietario.reporte') }}" class="nav-link {{ request()->routeIs('propietario.reporte*') ? 'active' : '' }}">
+                        <i class="fas fa-chart-line"></i> Mis Reportes
+                    </a>
+                </li>
+                <li>
                     <a href="{{ route('propietario.password.edit') }}" class="nav-link {{ request()->routeIs('propietario.password.edit') ? 'active' : '' }}">
                         <i class="fas fa-user-shield"></i> Seguridad
                     </a>

@@ -171,7 +171,14 @@ class PropietarioController extends Controller
     public function descargarAvisoRemesas($id) {
         $cobro = CobroRemesa::with(['vivienda.propietario'])->findOrFail($id);
 
-        $pdf = Pdf::loadView('propietario.recibo_remesas', compact('cobro'));
+        $detallesRemesas = CobroRemesa::with('configuracion')
+            ->where('id_vivienda', $cobro->id_vivienda)
+            ->where('mes', $cobro->mes)
+            ->where('anio', $cobro->anio)
+            ->where('estado_pago', '!=', 'Anulado')
+            ->get();
+
+        $pdf = Pdf::loadView('propietario.recibo_remesas', compact('cobro', 'detallesRemesas'));
         $pdf->setPaper('letter', 'portrait');
         return $pdf->download("Aviso_Expensas_{$cobro->mes}_{$cobro->anio}.pdf");
     }
@@ -235,5 +242,167 @@ class PropietarioController extends Controller
         $user->save();
 
         return back()->with('success', '¡Su contraseña ha sido actualizada con éxito!');
+    }
+    public function miReporte(Request $request)
+    {
+        $datos = $this->obtenerDatosReporte($request);
+        return view('propietario.reporte', $datos);
+    }
+
+    public function descargarReportePdf(Request $request)
+    {
+        $datos = $this->obtenerDatosReporte($request);
+        $datos['usuario'] = Auth::user();
+
+        $pdf = Pdf::loadView('propietario.reporte_pdf', $datos);
+        $pdf->setPaper('letter', 'landscape');
+        return $pdf->download('Reporte_Estado_Cuenta_' . date('Y-m-d') . '.pdf');
+    }
+
+private function obtenerDatosReporte(Request $request)
+    {
+        $id_usuario = Auth::id();
+        $misViviendas = Vivienda::where('id_propietario', $id_usuario)
+            ->orderByRaw('CAST(nro_casa AS UNSIGNED) ASC')
+            ->get();
+
+        $viviendasIds = $misViviendas->pluck('id_vivienda');
+
+        if ($request->filled('id_vivienda') && $viviendasIds->contains((int) $request->id_vivienda)) {
+            $viviendasFiltradas = [(int) $request->id_vivienda];
+        } else {
+            $viviendasFiltradas = $viviendasIds->toArray();
+        }
+
+        $fechaInicio = $request->get('fecha_inicio');
+        $fechaFin    = $request->get('fecha_fin');
+
+        $periodoInicio = $fechaInicio
+            ? (\Carbon\Carbon::parse($fechaInicio)->year * 100 + \Carbon\Carbon::parse($fechaInicio)->month)
+            : null;
+        $periodoFin = $fechaFin
+            ? (\Carbon\Carbon::parse($fechaFin)->year * 100 + \Carbon\Carbon::parse($fechaFin)->month)
+            : null;
+
+        // 1. Agua
+        $qAgua = CobroAgua::with(['vivienda', 'lectura'])
+            ->whereIn('id_vivienda', $viviendasFiltradas)
+            ->where('estado_pago', '!=', 'Anulado');
+        if ($periodoInicio) $qAgua->whereRaw('(anio * 100 + mes) >= ?', [$periodoInicio]);
+        if ($periodoFin)    $qAgua->whereRaw('(anio * 100 + mes) <= ?', [$periodoFin]);
+        $aguas = $qAgua->get();
+
+        // 2. Mantenimiento
+        $qMante = CobroMantenimiento::with('vivienda')
+            ->whereIn('id_vivienda', $viviendasFiltradas)
+            ->where('estado_pago', '!=', 'Anulado');
+        if ($periodoInicio) $qMante->whereRaw('(anio * 100 + mes) >= ?', [$periodoInicio]);
+        if ($periodoFin)    $qMante->whereRaw('(anio * 100 + mes) <= ?', [$periodoFin]);
+        $mantes = $qMante->get();
+
+        // 3. Remesas / Expensas
+        $qRemesas = CobroRemesa::with('vivienda')
+            ->whereIn('id_vivienda', $viviendasFiltradas)
+            ->where('estado_pago', '!=', 'Anulado');
+        if ($periodoInicio) $qRemesas->whereRaw('(anio * 100 + mes) >= ?', [$periodoInicio]);
+        if ($periodoFin)    $qRemesas->whereRaw('(anio * 100 + mes) <= ?', [$periodoFin]);
+        $remesas = $qRemesas->get();
+
+        // 4. Reservas aceptadas
+        $qReservas = DB::table('reservas as r')
+            ->leftJoin('viviendas as v', 'r.id_vivienda', '=', 'v.id_vivienda')
+            ->whereIn('r.id_vivienda', $viviendasFiltradas)
+            ->where('r.estado_reserva', 'Aceptado')
+            ->where('r.estado_pago', '!=', 'Anulado')
+            ->select('r.*', 'v.nro_casa');
+        if ($fechaInicio) $qReservas->whereDate('r.fecha_reserva', '>=', $fechaInicio);
+        if ($fechaFin)    $qReservas->whereDate('r.fecha_reserva', '<=', $fechaFin);
+        $reservas = $qReservas->get();
+
+        // Consolidar todo por (año - mes - vivienda)
+        $filas = [];
+        $inicializar = function ($idVivienda, $nroCasa, $m, $a) use (&$filas) {
+            $key = sprintf('%04d-%02d-%d', $a, $m, $idVivienda);
+            if (!isset($filas[$key])) {
+                $filas[$key] = [
+                    'id_vivienda'     => $idVivienda,
+                    'nro_casa'        => $nroCasa,
+                    'mes'             => (int) $m,
+                    'anio'            => (int) $a,
+                    'consumo_m3'      => 0,
+                    'agua_monto'      => 0,
+                    'agua_estado'     => null,
+                    'mante_monto'     => 0,
+                    'mante_estado'    => null,
+                    'remesa_monto'    => 0,
+                    'remesa_estado'   => null,
+                    'reserva_monto'   => 0,
+                    'reserva_estado'  => null,
+                    'total_pagado'    => 0,
+                    'total_pendiente' => 0,
+                    'total_mes'       => 0,
+                ];
+            }
+            return $key;
+        };
+
+        foreach ($aguas as $a) {
+            $k = $inicializar($a->id_vivienda, $a->vivienda->nro_casa ?? 'S/N', $a->mes, $a->anio);
+            $filas[$k]['consumo_m3'] += $a->lectura->consumo_m3 ?? 0;
+            $filas[$k]['agua_monto'] += $a->total_pagar;
+            $filas[$k]['agua_estado'] = $a->estado_pago;
+            if ($a->estado_pago === 'Pagado') $filas[$k]['total_pagado'] += $a->total_pagar;
+            else $filas[$k]['total_pendiente'] += $a->total_pagar;
+        }
+
+        foreach ($mantes as $m) {
+            $k = $inicializar($m->id_vivienda, $m->vivienda->nro_casa ?? 'S/N', $m->mes, $m->anio);
+            $filas[$k]['mante_monto'] += $m->monto_fijo;
+            $filas[$k]['mante_estado'] = $m->estado_pago;
+            if ($m->estado_pago === 'Pagado') $filas[$k]['total_pagado'] += $m->monto_fijo;
+            else $filas[$k]['total_pendiente'] += $m->monto_fijo;
+        }
+
+        foreach ($remesas as $r) {
+            $k = $inicializar($r->id_vivienda, $r->vivienda->nro_casa ?? 'S/N', $r->mes, $r->anio);
+            $filas[$k]['remesa_monto'] += $r->monto_pactado;
+            $filas[$k]['remesa_estado'] = $r->estado_pago;
+            if ($r->estado_pago === 'Pagado') $filas[$k]['total_pagado'] += $r->monto_pactado;
+            else $filas[$k]['total_pendiente'] += $r->monto_pactado;
+        }
+
+        foreach ($reservas as $res) {
+            $fecha = \Carbon\Carbon::parse($res->fecha_reserva);
+            $k = $inicializar($res->id_vivienda, $res->nro_casa ?? 'S/N', $fecha->month, $fecha->year);
+            $filas[$k]['reserva_monto'] += $res->costo_pactado;
+            $filas[$k]['reserva_estado'] = $res->estado_pago;
+            if ($res->estado_pago === 'Pagado') $filas[$k]['total_pagado'] += $res->costo_pactado;
+            else $filas[$k]['total_pendiente'] += $res->costo_pactado;
+        }
+
+        foreach ($filas as &$f) {
+            $f['total_mes'] = $f['total_pagado'] + $f['total_pendiente'];
+        }
+        unset($f);
+
+        krsort($filas);
+        $reporte = collect(array_values($filas));
+
+        if ($request->filled('estado')) {
+            if ($request->estado === 'Pagado') {
+                $reporte = $reporte->filter(fn($r) => $r['total_pendiente'] <= 0 && $r['total_pagado'] > 0)->values();
+            } elseif ($request->estado === 'Pendiente') {
+                $reporte = $reporte->filter(fn($r) => $r['total_pendiente'] > 0)->values();
+            }
+        }
+
+        $totales = (object) [
+            'consumo'   => $reporte->sum('consumo_m3'),
+            'pagado'    => $reporte->sum('total_pagado'),
+            'pendiente' => $reporte->sum('total_pendiente'),
+            'general'   => $reporte->sum('total_mes'),
+        ];
+
+        return compact('misViviendas', 'reporte', 'totales', 'fechaInicio', 'fechaFin');
     }
 }

@@ -2,7 +2,7 @@
 
 @push('styles')
     <style>
-:root {
+    :root {
         --stellar-blue: #0e5cad;
         --stellar-button: linear-gradient(45deg, #22349e 0%, #8183e6 100%);
     }
@@ -56,7 +56,7 @@
 
     .rounded-4 { border-radius: 1.25rem !important; }
 
-.view-style-0ff0f36a38 { width: 140px !important; }
+    .view-style-0ff0f36a38 { width: 140px !important; }
 </style>
 @endpush
 
@@ -127,9 +127,10 @@
                             <thead class="bg-light">
                                 <tr>
                                     <th class="uppercase-tracking">Propietario</th>
+                                    <th class="uppercase-tracking text-center">Vivienda</th>
                                     <th class="uppercase-tracking">Concepto</th>
                                     <th class="uppercase-tracking text-center">Comprobante</th>
-                                    <th class="uppercase-tracking text-center view-style-0ff0f36a38" >Acción / Estado</th>
+                                    <th class="uppercase-tracking text-center view-style-0ff0f36a38">Acción / Estado</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -141,19 +142,26 @@
                                         <small class="text-muted font-monospace">CI: {{ $c->ci }}</small>
                                     </td>
 
+                                    <!-- NÚMERO DE VIVIENDA -->
+                                    <td class="text-center">
+                                        <span class="badge bg-blue-soft text-stellar-blue rounded-pill px-2.5 py-1 fw-bold">
+                                            <i class="fas fa-home me-1"></i> Casa #{{ $c->nro_casa ?? 'S/N' }}
+                                        </span>
+                                    </td>
+
                                     <!-- CONCEPTO DE PAGO -->
                                     <td>
                                         @if($c->tipo_pago == 'agua')
                                             <span class="badge bg-info-soft text-info rounded-pill px-2.5 py-1 fw-bold">
-                                                <i class="fas fa-tint me-1"></i> AGUA #{{ $c->id_referencia_pago }}
+                                                <i class="fas fa-tint me-1"></i> AGUA
                                             </span>
                                         @elseif($c->tipo_pago == 'mantenimiento')
                                             <span class="badge bg-warning-soft text-warning-dark rounded-pill px-2.5 py-1 fw-bold">
-                                                <i class="fas fa-tools me-1"></i> MANTE #{{ $c->id_referencia_pago }}
+                                                <i class="fas fa-tools me-1"></i> MANTE
                                             </span>
                                         @else
                                             <span class="badge bg-purple-soft text-purple rounded-pill px-2.5 py-1 fw-bold">
-                                                <i class="fas fa-hand-holding-usd me-1"></i> EXPENSAS #{{ $c->id_referencia_pago }}
+                                                <i class="fas fa-hand-holding-usd me-1"></i> EXPENSAS
                                             </span>
                                         @endif
                                     </td>
@@ -200,7 +208,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="4" class="text-center py-5 text-muted">
+                                    <td colspan="5" class="text-center py-5 text-muted">
                                         <i class="fas fa-images fa-3x mb-3 opacity-25"></i>
                                         <p class="mb-0">No se han recibido nuevos comprobantes.</p>
                                     </td>
@@ -214,6 +222,4 @@
         </div>
     </div>
 </div>
-
-
 @endsection

@@ -2,7 +2,7 @@
 
 @push('styles')
     <style>
-:root {
+    :root {
         --stellar-blue: #0e5cad;
         --stellar-button: linear-gradient(45deg, #22349e 0%, #8183e6 100%);
     }
@@ -35,6 +35,20 @@
         border-color: var(--stellar-blue);
         box-shadow: 0 0 0 0.25rem rgba(14, 92, 173, 0.1);
         background: white;
+    }
+
+    .btn-toggle-pass {
+        border: 1px solid #ddd;
+        border-left: none;
+        border-radius: 0 10px 10px 0;
+        background: #fdfdfd;
+        color: #777;
+        padding: 0 15px;
+        transition: 0.3s;
+    }
+    .btn-toggle-pass:hover {
+        background: #fff;
+        color: var(--stellar-blue);
     }
 
     .btn-stellar-blue {
@@ -73,10 +87,17 @@
                         
                         <!-- Contraseña Actual -->
                         <div class="mb-4">
-                            <label class="form-label-stellar">Contraseña Actual</label>
-                            <input type="password" name="current_password" class="form-control form-stellar @error('current_password') is-invalid @enderror" placeholder="••••••••" required>
+                            <label for="current_password" class="form-label-stellar">Contraseña Actual</label>
+                            <div class="input-group">
+                                <input type="password" id="current_password" name="current_password"
+                                       class="form-control form-stellar border-end-0 @error('current_password') is-invalid @enderror"
+                                       placeholder="••••••••" required>
+                                <button type="button" class="btn btn-toggle-pass toggle-password" data-target="current_password" title="Mostrar / ocultar contraseña">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
                             @error('current_password')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                                <div class="invalid-feedback d-block">{{ $message }}</div>
                             @enderror
                         </div>
 
@@ -84,17 +105,31 @@
 
                         <!-- Nueva Contraseña -->
                         <div class="mb-4">
-                            <label class="form-label-stellar">Nueva Contraseña</label>
-                            <input type="password" name="new_password" class="form-control form-stellar @error('new_password') is-invalid @enderror" placeholder="Mínimo 6 caracteres" required>
+                            <label for="new_password" class="form-label-stellar">Nueva Contraseña</label>
+                            <div class="input-group">
+                                <input type="password" id="new_password" name="new_password"
+                                       class="form-control form-stellar border-end-0 @error('new_password') is-invalid @enderror"
+                                       placeholder="Mínimo 8 caracteres" required>
+                                <button type="button" class="btn btn-toggle-pass toggle-password" data-target="new_password" title="Mostrar / ocultar contraseña">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
                             @error('new_password')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                                <div class="invalid-feedback d-block">{{ $message }}</div>
                             @enderror
                         </div>
 
                         <!-- Confirmar Nueva Contraseña -->
                         <div class="mb-4">
-                            <label class="form-label-stellar">Confirmar Nueva Contraseña</label>
-                            <input type="password" name="new_password_confirmation" class="form-control form-stellar" placeholder="Repita la nueva contraseña" required>
+                            <label for="new_password_confirmation" class="form-label-stellar">Confirmar Nueva Contraseña</label>
+                            <div class="input-group">
+                                <input type="password" id="new_password_confirmation" name="new_password_confirmation"
+                                       class="form-control form-stellar border-end-0"
+                                       placeholder="Repita la nueva contraseña" required>
+                                <button type="button" class="btn btn-toggle-pass toggle-password" data-target="new_password_confirmation" title="Mostrar / ocultar contraseña">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
                         </div>
 
                         <div class="pt-3">
@@ -109,5 +144,22 @@
     </div>
 </div>
 
+<script>
+    document.querySelectorAll('.toggle-password').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const input = document.getElementById(this.getAttribute('data-target'));
+            const icon = this.querySelector('i');
 
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        });
+    });
+</script>
 @endsection

@@ -60,9 +60,16 @@
             <p class="text-muted mb-0 small">Historial consolidado de servicios, consumo medido y áreas recreativas.</p>
         </div>
         @if($viviendaSeleccionada)
-            <a href="{{ route('admin.reportes.vivienda.descargar', $viviendaSeleccionada->id_vivienda) }}" class="btn btn-stellar-blue px-4 shadow-sm w-100 w-md-auto">
-                <i class="fas fa-file-pdf me-2"></i> Descargar Historial PDF
-            </a>
+            <div class="d-flex flex-column flex-sm-row gap-2 w-100 w-md-auto">
+                <a href="{{ route('admin.reportes.vivienda.excel', array_merge(['id' => $viviendaSeleccionada->id_vivienda], request()->only(['anio']))) }}"
+                   class="btn btn-success rounded-pill px-4 fw-bold shadow-sm d-flex align-items-center justify-content-center text-nowrap">
+                    <i class="fas fa-file-excel me-2"></i> Exportar Excel
+                </a>
+                <a href="{{ route('admin.reportes.vivienda.descargar', array_merge(['id' => $viviendaSeleccionada->id_vivienda], request()->only(['anio']))) }}"
+                   class="btn btn-stellar-blue px-4 shadow-sm d-flex align-items-center justify-content-center text-nowrap">
+                    <i class="fas fa-file-pdf me-2"></i> Descargar Historial PDF
+                </a>
+            </div>
         @endif
     </div>
 
@@ -74,15 +81,15 @@
         </div>
     @endif
 
-    <!-- 2. ÚNICO BUSCADOR LIMPIO POR NÚMERO DE CASA -->
+    <!-- 2. BUSCADOR LIMPIO POR NÚMERO DE CASA Y AÑO -->
     <div class="card border-0 shadow-sm mb-4 rounded-4 bg-light-soft no-print border-start border-4 border-stellar-blue">
         <div class="card-body p-3 p-md-4">
-            <form action="{{ route('admin.reportes.vivienda') }}" method="GET">
-                <label class="form-label-stellar mb-2">
-                    <i class="fas fa-home me-1 text-stellar-blue"></i> Ingrese el Número de Casa
-                </label>
-                <div class="d-flex flex-column flex-sm-row gap-2">
-                    <div class="input-group search-input-group flex-grow-1">
+            <form action="{{ route('admin.reportes.vivienda') }}" method="GET" class="row g-3 align-items-end">
+                <div class="col-md-6">
+                    <label class="form-label-stellar mb-2">
+                        <i class="fas fa-home me-1 text-stellar-blue"></i> Ingrese el Número de Casa
+                    </label>
+                    <div class="input-group search-input-group">
                         <span class="input-group-text bg-white border-end-0 text-muted ps-3">
                             <i class="fas fa-hashtag"></i>
                         </span>
@@ -97,25 +104,46 @@
                                required 
                                autofocus>
                         
-                        <!-- Sugerencias automáticas que aparecen mientras tecleas sin estorbar -->
                         <datalist id="sugerencias-casas">
                             @foreach($viviendas as $v)
                                 <option value="{{ $v->nro_casa }}">Casa #{{ $v->nro_casa }} — {{ $v->propietario->nombre ?? 'Sin Asignar' }}</option>
                             @endforeach
                         </datalist>
                     </div>
+                </div>
 
-                    <button type="submit" class="btn btn-stellar-blue px-4 text-nowrap">
+                <div class="col-md-3">
+                    <label class="form-label-stellar mb-2">
+                        <i class="fas fa-calendar-alt me-1 text-stellar-blue"></i> Año / Gestión
+                    </label>
+                    <select name="anio" class="form-select form-stellar">
+                        <option value="">Todos los años</option>
+                        @for($y = date('Y') + 1; $y >= 2023; $y--)
+                            <option value="{{ $y }}" {{ request('anio') == $y ? 'selected' : '' }}>
+                                Gestión {{ $y }}
+                            </option>
+                        @endfor
+                    </select>
+                </div>
+
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-stellar-blue w-100 text-nowrap">
                         <i class="fas fa-search me-1"></i> Consultar
                     </button>
 
-                    @if(request('nro_casa') || isset($viviendaSeleccionada))
+                    @if(request('nro_casa') || request('anio') || isset($viviendaSeleccionada))
                         <a href="{{ route('admin.reportes.vivienda') }}" class="btn btn-light border rounded-pill px-3 d-flex align-items-center justify-content-center" title="Limpiar búsqueda">
                             <i class="fas fa-times"></i>
                         </a>
                     @endif
                 </div>
             </form>
+
+            @if(request('anio') && isset($viviendaSeleccionada))
+                <div class="mt-3 small text-stellar-blue fw-semibold">
+                    <i class="fas fa-filter me-1"></i> Mostrando historial de la <b>Gestión {{ request('anio') }}</b>
+                </div>
+            @endif
         </div>
     </div>
 
@@ -252,16 +280,16 @@
             </div>
         </div>
 
-        <!-- ÚLTIMAS LECTURAS REGISTRADAS -->
+<!-- ÚLTIMAS LECTURAS REGISTRADAS (12 MESES) -->
         <div class="col-lg-4">
             <div class="card border-0 shadow-sm rounded-4 h-100 border-top border-info border-5">
                 <div class="card-header bg-white py-3">
-                    <h6 class="mb-0 fw-bold text-dark"><i class="fas fa-chart-line me-2"></i> Consumo Reciente (m³)</h6>
+                    <h6 class="mb-0 fw-bold text-dark"><i class="fas fa-chart-line me-2"></i> Consumo Mensual (m³)</h6>
                 </div>
                 <div class="card-body p-0">
                     <table class="table table-sm mb-0">
                         <tbody>
-                            @forelse($historialLecturas->take(6) as $l)
+                            @forelse((request('anio') ? $historialLecturas : $historialLecturas->take(12)) as $l)
                             <tr>
                                 <td class="ps-3 py-2 text-muted">Mes {{ $l->periodo_mes }} / {{ $l->periodo_anio }}</td>
                                 <td class="text-end fw-bold text-info pe-3">{{ number_format($l->consumo_m3, 2) }} m³</td>
@@ -343,6 +371,4 @@
     </div>
     @endif
 </div>
-
-
 @endsection

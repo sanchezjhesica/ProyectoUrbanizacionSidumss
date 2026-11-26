@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700" rel="stylesheet">
     
     <style>
-:root {
+        :root {
             --stellar-grad: linear-gradient(45deg, #79f1a4 15%, #0e5cad 85%);
             --stellar-blue: #0e5cad;
             --stellar-text: #201f1f;
@@ -114,7 +114,7 @@
         /* Badge de Rol */
         .user-panel {
             padding: 1.2rem;
-            background: rgba(121, 241, 164, 0.15); /* Tono verde suave */
+            background: rgba(121, 241, 164, 0.15);
             margin: 1rem;
             border-radius: 15px;
             text-align: center;
@@ -151,8 +151,8 @@
             .main-card { padding: 1.5rem; }
         }
 
-.view-style-2ad2b3f699 { color: var(--stellar-blue) !important; }
-</style>
+        .view-style-2ad2b3f699 { color: var(--stellar-blue) !important; }
+    </style>
     @stack('styles')
 </head>
 <body>
@@ -161,7 +161,7 @@
     <div id="mobile-top-bar">
         <h2 class="fw-bold">SIDUMSS NORTE A</h2>
         <button class="btn border-0" id="sidebarCollapse">
-            <i class="fas fa-bars fs-4 text-stellar-blue view-style-2ad2b3f699" ></i>
+            <i class="fas fa-bars fs-4 text-stellar-blue view-style-2ad2b3f699"></i>
         </button>
     </div>
 
@@ -185,8 +185,13 @@
                     </a>
                 </li>
                 <li>
-                    <a href="{{ route('operador.lecturas.crear') }}" class="nav-link {{ request()->routeIs('operador.lecturas.*') ? 'active' : '' }}">
+                    <a href="{{ route('operador.lecturas.crear') }}" class="nav-link {{ request()->routeIs('operador.lecturas.crear') ? 'active' : '' }}">
                         <i class="fas fa-faucet"></i> Registrar Lectura
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('operador.lecturas.index') }}" class="nav-link {{ request()->routeIs('operador.lecturas.index') ? 'active' : '' }}">
+                        <i class="fas fa-clipboard-list"></i> Ver Lecturas
                     </a>
                 </li>
             </ul>

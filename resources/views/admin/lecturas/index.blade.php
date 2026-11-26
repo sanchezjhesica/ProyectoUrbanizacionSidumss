@@ -204,6 +204,9 @@
                                     @if(($a->monto_reservas ?? 0) > 0)
                                         <br><small class="text-muted fw-normal" style="font-size: 0.72rem;">(Inc. Bs. {{ number_format($a->monto_reservas, 2) }} reservas)</small>
                                     @endif
+                                    @if(($a->monto_mora ?? 0) > 0)
+                                    <br><small class="text-danger fw-normal" style="font-size: 0.72rem;">(Inc. Bs. {{ number_format($a->monto_mora, 2) }} mora)</small>
+                                @endif
                                 </td>
 
                                 <!-- ESTADO DINÁMICO -->
@@ -311,14 +314,16 @@
             </div>
         </div>
 
-        <!-- PESTAÑA 3: REMESAS -->
+        
+<!-- PESTAÑA 3: EXPENSAS -->
         <div class="tab-pane fade" id="pills-remesas" role="tabpanel">
             <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="bg-light">
                             <tr>
-                                <th class="ps-4 py-3 uppercase-tracking">Concepto</th>
+                                <th class="ps-4 py-3 uppercase-tracking">Vivienda</th>
+                                <th class="uppercase-tracking">Concepto</th>
                                 <th class="uppercase-tracking">Periodo</th>
                                 <th class="uppercase-tracking">Monto Planilla</th>
                                 <th class="uppercase-tracking">Estado</th>
@@ -327,8 +332,15 @@
                         </thead>
                         <tbody>
                             @forelse($cobrosRemesas as $r)
+                            @php
+                                $viviendaInfo = $r->vivienda ?? $viviendas->firstWhere('id_vivienda', $r->id_vivienda);
+                            @endphp
                             <tr>
                                 <td class="ps-4">
+                                    <span class="fw-bold text-dark">Casa #{{ $viviendaInfo->nro_casa ?? 'S/N' }}</span><br>
+                                    <small class="text-muted">{{ $viviendaInfo->propietario->nombre ?? 'Sin Asignar' }}</small>
+                                </td>
+                                <td>
                                     <div class="fw-bold">Planilla de Expensas</div>
                                     <small class="text-muted">Seguridad, Jardinería, etc.</small>
                                 </td>
@@ -364,7 +376,7 @@
                                 </td>
                             </tr>
                             @empty
-                                <tr><td colspan="5" class="text-center py-5 text-muted">No hay remesas registradas.</td></tr>
+                                <tr><td colspan="6" class="text-center py-5 text-muted">No hay remesas registradas.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

@@ -150,6 +150,7 @@
     <div class="tab-content" id="pills-tabContent">
         
         <!-- SECCIÓN 1: AGUA -->
+ <!-- SECCIÓN 1: AGUA -->
         <div class="tab-pane fade show active" id="pills-agua" role="tabpanel">
             <div class="card border-0 shadow-sm rounded-4 overflow-hidden card-glass">
                 <div class="table-responsive">
@@ -157,6 +158,7 @@
                         <thead class="bg-light-soft text-muted">
                             <tr>
                                 <th class="ps-3 ps-sm-4 py-3 uppercase-tracking">Periodo / Inmueble</th>
+                                <th class="py-3 text-center uppercase-tracking">Consumo</th>
                                 <th class="py-3 uppercase-tracking">Total</th>
                                 <th class="py-3 text-center uppercase-tracking">Estado</th>
                                 <th class="py-3 text-center uppercase-tracking pe-3 pe-sm-4">Acciones</th>
@@ -171,6 +173,11 @@
                                     </div>
                                     <span class="badge bg-blue-soft text-stellar-blue font-monospace mt-1" style="font-size: 0.68rem;">
                                         <i class="fas fa-home me-1"></i> Casa #{{ $a->vivienda->nro_casa ?? 'S/N' }}
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge rounded-pill fw-bold px-2 py-1" style="background: rgba(14, 165, 233, 0.12); color: #0284c7; font-size: 0.72rem;">
+                                        <i class="fas fa-tint me-1"></i> {{ number_format($a->lectura->consumo_m3 ?? 0, 2) }} m³
                                     </span>
                                 </td>
                                 <td>
@@ -196,7 +203,7 @@
                                 </td>
                             </tr>
                             @empty
-                                <tr><td colspan="4" class="text-center py-4 text-muted small">No hay deudas de agua registradas.</td></tr>
+                                <tr><td colspan="5" class="text-center py-4 text-muted small">No hay deudas de agua registradas.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

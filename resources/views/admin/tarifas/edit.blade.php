@@ -101,7 +101,7 @@
             </li>
             <li class="nav-item">
                 <button class="nav-link btn-stellar-tab me-2 shadow-sm" data-bs-toggle="pill" data-bs-target="#remesas">
-                    <i class="fas fa-shield-alt"></i> <span class="d-none d-sm-inline ms-1">Remesas</span>
+                    <i class="fas fa-shield-alt"></i> <span class="d-none d-sm-inline ms-1">Expensas</span>
                 </button>
             </li>
             <li class="nav-item">
