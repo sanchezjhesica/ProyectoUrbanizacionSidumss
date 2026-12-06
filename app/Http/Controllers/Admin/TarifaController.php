@@ -28,9 +28,6 @@ class TarifaController extends Controller
         ]);
     }
 
-    /**
-     * Actualiza las tarifas globales y HEREDA el código QR sin dejar NULL.
-     */
     public function updateGlobal(Request $request) 
     {
         $datosValidados = $request->validate([

@@ -363,8 +363,6 @@ class ReporteController extends Controller
         $pdf = Pdf::loadView('admin.reportes.vivienda_pdf', $datos);
         return $pdf->setPaper('letter', 'portrait')->download("Reporte_Casa_{$datos['vivienda']->nro_casa}{$sufijoAnio}.pdf");
     }
-
-    /* --- 3. REPORTE DE MOROSIDAD --- */
 /* --- 3. REPORTE DE MOROSIDAD --- */
     public function morosidad(Request $request)
     {

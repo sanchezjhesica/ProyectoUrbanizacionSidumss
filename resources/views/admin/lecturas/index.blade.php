@@ -202,10 +202,10 @@
                                 <td class="fw-bold text-stellar-blue">
                                     Bs. {{ number_format($a->total_real ?? $a->total_pagar, 2) }}
                                     @if(($a->monto_reservas ?? 0) > 0)
-                                        <br><small class="text-muted fw-normal" style="font-size: 0.72rem;">(Inc. Bs. {{ number_format($a->monto_reservas, 2) }} reservas)</small>
+                                        <br><small class="text-muted fw-normal" style="font-size: 0.72rem;">( Bs. {{ number_format($a->monto_reservas, 2) }} reservas)</small>
                                     @endif
                                     @if(($a->monto_mora ?? 0) > 0)
-                                    <br><small class="text-danger fw-normal" style="font-size: 0.72rem;">(Inc. Bs. {{ number_format($a->monto_mora, 2) }} mora)</small>
+                                    <br><small class="text-danger fw-normal" style="font-size: 0.72rem;">( Bs. {{ number_format($a->monto_mora, 2) }} mora)</small>
                                 @endif
                                 </td>
 

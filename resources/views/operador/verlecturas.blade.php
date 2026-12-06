@@ -274,15 +274,7 @@
     </table>
 </div>
 
-<!-- PAGINACIÓN -->
-<div class="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-2">
-    <small class="text-muted">
-        Mostrando {{ $lecturas->firstItem() ?? 0 }} a {{ $lecturas->lastItem() ?? 0 }} de {{ $lecturas->total() }} lecturas
-    </small>
-    <div>
-        {{ $lecturas->withQueryString()->links() }}
-    </div>
-</div>
+
 
 <!-- MODAL DETALLE DE LECTURA -->
 <div class="modal fade" id="modalDetalleLectura" tabindex="-1" aria-hidden="true">

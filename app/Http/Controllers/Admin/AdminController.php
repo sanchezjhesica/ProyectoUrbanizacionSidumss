@@ -22,7 +22,6 @@ class AdminController extends Controller
         // 1. Estadísticas básicas (globales)
         $totalUsuarios  = User::count();
         $totalViviendas = Vivienda::count();
-
         // 2. INGRESOS SOLO DEL MES ACTUAL (se reinician cada 1° de mes)
         $ingresosAgua = CobroAgua::where('estado_pago', 'Pagado')
             ->whereMonth('fecha_pago', $mesActual)
@@ -44,16 +43,12 @@ class AdminController extends Controller
             ->whereMonth('fecha_reserva', $mesActual)
             ->whereYear('fecha_reserva', $anioActual)
             ->sum('costo_pactado') ?? 0;
-
         $ingresos = $ingresosAgua + $ingresosMante + $ingresosRemesas + $ingresosReservas;
-
         // 3. EGRESOS SOLO DEL MES ACTUAL (se reinician cada 1° de mes)
         $egresos = Egreso::whereMonth('fecha_egreso', $mesActual)
             ->whereYear('fecha_egreso', $anioActual)
             ->sum('monto');
-
         $balanceMes = $ingresos - $egresos;
-
         // 4. SALDO REAL EN CAJA (Arrastra lo que sobró de meses anteriores)
         $totalHistoricoIngresos = CobroAgua::where('estado_pago', 'Pagado')->sum('total_pagar')
             + CobroMantenimiento::where('estado_pago', 'Pagado')->sum('monto_fijo')
@@ -82,10 +77,7 @@ class AdminController extends Controller
             'egresos', 'saldo', 'saldoAnterior', 'balanceMes', 'deudasPendientes', 'ultimosEgresos'
         ));
     }
-
-    /**
-     * Registrar pago de un Aviso de Agua
-     */
+    //Registrar pago de un Aviso de Agua
     public function registrarPagoAgua($id)
     {
         $cobro = CobroAgua::with('vivienda')->findOrFail($id);
@@ -108,10 +100,7 @@ class AdminController extends Controller
 
         return back()->with('success', '¡Cobro de agua y áreas recreativas registrado como PAGADO!');
     }
-
-    /**
-     * Registrar pago de Mantenimiento
-     */
+    //Registrar pago de Mantenimiento
     public function registrarPagoMantenimiento($id)
     {
         $cobro = CobroMantenimiento::findOrFail($id);
@@ -121,10 +110,7 @@ class AdminController extends Controller
 
         return redirect()->back()->with('success', 'Pago de Mantenimiento registrado.');
     }
-
-    /**
-     * Registrar el pago de la planilla de remesas completa
-     */
+    //Registrar el pago de la planilla de remesas completa
     public function registrarPagoRemesas(Request $request)
     {
         $request->validate([
@@ -182,9 +168,6 @@ class AdminController extends Controller
 
         return view('admin.imagenes.QR', compact('config', 'comprobantes'));
     }
-    /**
-     * QR y el administrador valida el comprobante
-     */
     public function validarComprobante($id)
     {
         $comprobante = DB::table('comprobantes_pago')->where('id_comprobante', $id)->first();

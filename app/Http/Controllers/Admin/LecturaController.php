@@ -19,7 +19,6 @@ class LecturaController extends Controller
         $viviendas = Vivienda::orderBy('nro_casa', 'asc')->get();
         $id_vivienda = $request->get('id_vivienda');
 
-        // 1. Cobros de Agua (sin anulados)
         $queryAgua = CobroAgua::with(['vivienda.propietario', 'lectura'])
             ->where('estado_pago', '!=', 'Anulado');
         if ($id_vivienda) { $queryAgua->where('id_vivienda', $id_vivienda); }
@@ -37,14 +36,11 @@ class LecturaController extends Controller
             $a->total_real = $a->total_pagar + $monto_reservas;
             $a->monto_reservas = $monto_reservas;
         }
-
-        // 2. Cobros de Mantenimiento (sin anulados)
         $queryMante = CobroMantenimiento::with('vivienda.propietario')
             ->where('estado_pago', '!=', 'Anulado');
         if ($id_vivienda) { $queryMante->where('id_vivienda', $id_vivienda); }
         $cobrosMante = $queryMante->orderBy('anio', 'desc')->orderBy('mes', 'desc')->get();
 
-        // 3. Cobros de Expensas / Remesas (sin anulados)
         $queryRemesas = CobroRemesa::with(['vivienda.propietario'])
             ->where('estado_pago', '!=', 'Anulado');
         if ($id_vivienda) { $queryRemesas->where('id_vivienda', $id_vivienda); }

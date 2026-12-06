@@ -281,7 +281,6 @@ class OperadorController extends Controller
                 'ca.estado_pago'
             );
 
-        // Filtros
         if ($request->filled('buscar')) {
             $buscar = '%' . trim($request->buscar) . '%';
             $query->where(function ($q) use ($buscar) {
@@ -304,7 +303,6 @@ class OperadorController extends Controller
             $query->where('l.estado_lectura', $request->estado);
         }
 
-        // Totales para las tarjetas de resumen (con los mismos filtros aplicados)
         $resumenQuery = clone $query;
         $resumen = DB::table(DB::raw("({$resumenQuery->toSql()}) as sub"))
             ->mergeBindings($resumenQuery)
